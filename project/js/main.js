@@ -40,10 +40,10 @@
   `;
 
   const fragmentShaderSource = `
-    precision mediump float;
+    precision highp float;
 
     uniform sampler2D uTexture;
-    uniform vec3 uLightPosition;
+    uniform vec3 uLightPositions[4];
     uniform vec3 uCameraPosition;
     uniform vec3 uLightColor;
 
@@ -61,17 +61,21 @@
       vec3 baseColor = texture2D(uTexture, vTexCoord).rgb;
 
       vec3 N = normalize(vNormal);
-      vec3 L = normalize(uLightPosition - vWorldPosition);
       vec3 V = normalize(uCameraPosition - vWorldPosition);
-      vec3 R = reflect(-L, N);
 
-      float diffuse = max(dot(N, L), 0.0);
-      // 빛이 닿지 않는 면에는 하이라이트가 생기지 않도록 한다.
-      float specular = diffuse > 0.0 ? pow(max(dot(R, V), 0.0), uShininess) : 0.0;
+      // [추가] 조명탑 점광원 4개
+      float diffuse = 0.0;
+      float specular = 0.0;
+      for (int i = 0; i < 4; i++) {
+        vec3 L = normalize(uLightPositions[i] - vWorldPosition);
+        vec3 R = reflect(-L, N);
+        float d = max(dot(N, L), 0.0);
+        diffuse += d;
+        // 빛이 닿지 않는 면에는 하이라이트가 생기지 않도록 한다.
+        if (d > 0.0) specular += pow(max(dot(R, V), 0.0), uShininess);
+      }
 
-      vec3 color =
-        baseColor * (uKa + uKd * diffuse) * uLightColor +
-        uKs * specular * uLightColor;
+      vec3 color = baseColor * uKa + (baseColor * uKd * diffuse + uKs * specular) * uLightColor;
 
       gl_FragColor = vec4(color, 1.0);
     }
@@ -179,7 +183,7 @@
     const uniforms = {};
     [
       'uModelMatrix', 'uNormalMatrix', 'uMvpMatrix', 'uUvScale', 'uTexture',
-      'uLightPosition', 'uCameraPosition', 'uLightColor',
+      'uLightPositions', 'uCameraPosition', 'uLightColor',
       'uKa', 'uKd', 'uKs', 'uShininess',
     ].forEach((name) => {
       uniforms[name] = gl.getUniformLocation(program, name);
@@ -199,6 +203,10 @@
       grass: loadTexture('textures/grass.png', [66, 122, 50]),
       endzone: loadTexture(null, [0, 76, 84]),
       goalpost: loadTexture(null, [240, 190, 40]),
+      crowd: loadTexture('textures/crowd.png', [60, 60, 70]),
+      wall: loadTexture(null, [28, 36, 40]),
+      pole: loadTexture(null, [150, 150, 155]),
+      lamp: loadTexture(null, [255, 250, 230]),
       earth: loadTexture('textures/earth_texture.png', [40, 120, 210]),
       moon: loadTexture('textures/moon_texture.png', [175, 175, 175]),
       // [추가] 선수용 단색 텍스처 (1x1). 실제 유니폼 이미지는 홍채운 텍스처 작업에서 교체.
@@ -218,6 +226,7 @@
       grass: { ka: 0.25, kd: 0.8, ks: 0.05, shininess: 8, uvScale: [FIELD_WIDTH / 5, 1] },
       grassDark: { ka: 0.22, kd: 0.66, ks: 0.05, shininess: 8, uvScale: [FIELD_WIDTH / 5, 1] },
       turf: { ka: 0.22, kd: 0.7, ks: 0.05, shininess: 8, uvScale: [27, 40] },
+      crowd: { ka: 0.35, kd: 0.6, ks: 0.0, shininess: 8, uvScale: [6, 3] },
       metal: { ka: 0.15, kd: 0.5, ks: 0.9, shininess: 64, uvScale: [1, 1] },
       matte: { ka: 0.2, kd: 0.9, ks: 0.1, shininess: 8, uvScale: [1, 1] },
       emissive: { ka: 1.0, kd: 0.0, ks: 0.0, shininess: 1, uvScale: [1, 1] }, // 광원 표시용
@@ -251,6 +260,10 @@
       endzone: { texture: textures.endzone, material: materials.matte },
       line: { texture: textures.white, material: materials.matte },
       goalpost: { texture: textures.goalpost, material: materials.metal },
+      crowd: { texture: textures.crowd, material: materials.crowd },
+      wall: { texture: textures.wall, material: materials.matte },
+      pole: { texture: textures.pole, material: materials.metal },
+      lamp: { texture: textures.lamp, material: materials.emissive },
     };
 
     // ========================================================================
@@ -259,7 +272,6 @@
     //    마우스: 드래그로 카메라 궤도 회전, 휠로 줌
     // ========================================================================
 
-    const LIGHT_POSITION = [0, 12, 8];
     const FRAME_STEP = 1 / 30;                // ←/→ 한 번에 이동하는 시간 (30fps 기준 1프레임)
     const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
@@ -394,9 +406,9 @@
       const projectionMatrix = perspective(camera.fov, canvas.width / canvas.height, camera.near, 300);
       const viewProjectionMatrix = multiply(projectionMatrix, camera.view);
 
-      gl.uniform3fv(uniforms.uLightPosition, LIGHT_POSITION);
+      gl.uniform3fv(uniforms.uLightPositions, LIGHT_POSITIONS);
       gl.uniform3fv(uniforms.uCameraPosition, eye);
-      gl.uniform3fv(uniforms.uLightColor, [1, 1, 1]);
+      gl.uniform3fv(uniforms.uLightColor, [0.5, 0.5, 0.47]);
 
       const draw = (mesh, model, texture, material) =>
         drawMesh(mesh, model, texture, material, viewProjectionMatrix);
@@ -416,11 +428,6 @@
             look.texture, look.material);
         }
       }
-
-      // 광원 위치 표시
-      draw(meshes.sphere,
-        multiplyAll(translation(...LIGHT_POSITION), scaling(0.12)),
-        textures.white, materials.emissive);
     }
 
     const HELP = 'Space: 재생/정지 | ←/→: 프레임 이동 | R: 처음부터 | 1/2/3: 시점 | 드래그·휠: 중계 카메라 회전·줌\n'

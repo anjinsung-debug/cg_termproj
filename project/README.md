@@ -29,13 +29,14 @@ python -m http.server 8000
 - `js/player.js`: 선수 관절 트리 (HW1 로봇 팔 계층 구조를 노드 배열로 일반화). 단위 1 = 1야드
 - `js/animation.js`: 하이라이트 장면 키프레임(러닝백·수비수 2명)과 보간 재생. HW2 Task 3 `calculateSceneState(time)` 방식. 세레모니 3종(자유 기능)과 스파이크한 공의 포물선·튕김
 - `js/camera.js`: 시점 3종 (HW2 cameraMode 기반). 중계는 `lookAt`, 1인칭은 `inverse(머리 frame)`, 공 시점은 공 진행 방향
-- `js/field.js`: 경기장 (잔디 줄무늬, 야드 라인·해시 마크, 엔드존, 골포스트). 러닝백이 들어가는 쪽 골라인은 z = 15 (`GOAL_LINE_Z`)
+- `js/field.js`: 경기장 (잔디 줄무늬, 야드 라인·해시 마크, 엔드존, 골포스트, 관중석, 조명탑). 러닝백이 들어가는 쪽 골라인은 z = 15 (`GOAL_LINE_Z`). 조명탑 4개 꼭대기가 점광원(`LIGHT_POSITIONS`)
 - `tests/check.js`: 역행렬·관절 트리·키프레임 보간·카메라 자가 점검. `node project/tests/check.js`
 
 좌표: 1 = 1야드, z = 필드 길이(러닝백 진행) 방향, x = 필드 폭 방향, y = 위.
-- `js/main.js`: WebGL 초기화, Phong 셰이더, 텍스처, 카메라, 키 입력, 장면
+- `js/main.js`: WebGL 초기화, Phong 셰이더(점광원 4개, highp), 텍스처, 카메라, 키 입력, 장면
 
 ## 외부 자료
 
 - `textures/earth_texture.png`, `textures/moon_texture.png`: HW2 제공 텍스처
 - `textures/grass.png`: 직접 생성한 잔디 텍스처 (512x512, 반복해 붙여도 경계가 보이지 않음)
+- `textures/crowd.png`: 직접 생성한 관중 텍스처 (256x256, 반복 가능)

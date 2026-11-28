@@ -1,8 +1,17 @@
 'use strict';
 
-// [추가] 경기장: 필드, 라인, 엔드존, 골포스트
+// [추가] 경기장: 필드, 라인, 엔드존, 골포스트, 관중석, 조명탑
 const FIELD_WIDTH = 160 / 3;
 const GOAL_LINE_Z = 15;
+const TOWER_HEIGHT = 35;
+const TOWERS = [
+  [-62, GOAL_LINE_Z + 15], [62, GOAL_LINE_Z + 15],
+  [-62, GOAL_LINE_Z - 115], [62, GOAL_LINE_Z - 115],
+];
+const LIGHT_POSITIONS = [];
+for (let i = 0; i < TOWERS.length; i++) {
+  LIGHT_POSITIONS.push(TOWERS[i][0], TOWER_HEIGHT, TOWERS[i][1]);
+}
 
 function drawField(draw) {
   const halfW = FIELD_WIDTH / 2;
@@ -35,6 +44,35 @@ function drawField(draw) {
 
   drawGoalPost(draw, GOAL_LINE_Z + 10, 1);
   drawGoalPost(draw, backGoalZ - 10, -1);
+
+  for (let i = 0; i < 3; i++) {
+    const z = GOAL_LINE_Z - 90 + 40 * i;
+    drawStand(draw, multiplyAll(translation(-38, 0, z), rotationY(Math.PI / 2)));
+    drawStand(draw, multiplyAll(translation(38, 0, z), rotationY(-Math.PI / 2)));
+  }
+  for (let i = 0; i < 2; i++) {
+    const x = -20 + 40 * i;
+    drawStand(draw, multiplyAll(translation(x, 0, GOAL_LINE_Z + 22), rotationY(Math.PI)));
+    drawStand(draw, translation(x, 0, backGoalZ - 22));
+  }
+
+  for (let i = 0; i < TOWERS.length; i++) {
+    drawLightTower(draw, TOWERS[i][0], TOWERS[i][1], centerZ);
+  }
+}
+
+function drawStand(draw, base) {
+  const slope = Math.PI / 6;
+  const s = Math.sin(slope);
+  const c = Math.cos(slope);
+  draw('cube', multiplyAll(base, translation(0, 1.25, -0.25), scaling(19.5, 1.25, 0.25)), 'wall');
+  draw('cube', multiplyAll(base, translation(0, 2.5 + 12 * s, -0.5 - 12 * c), rotationX(slope), scaling(19.5, 0.3, 12)), 'crowd');
+}
+
+function drawLightTower(draw, x, z, centerZ) {
+  const yaw = Math.atan2(-x, centerZ - z);
+  draw('cylinder', multiplyAll(translation(x, TOWER_HEIGHT / 2, z), scaling(0.4, TOWER_HEIGHT / 2, 0.4)), 'pole');
+  draw('cube', multiplyAll(translation(x, TOWER_HEIGHT, z), rotationY(yaw), rotationX(0.5), scaling(3, 1.5, 0.3)), 'lamp');
 }
 
 function drawGoalPost(draw, z, dir) {
