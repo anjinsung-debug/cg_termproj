@@ -86,3 +86,26 @@ function ballCamera(ballPrev, ballNow, ballNext, fallbackDir) {
   const target = [eye[0] + dir[0], eye[1] + dir[1], eye[2] + dir[2]];
   return { eye, view: lookAt(eye, target, [0, 1, 0]), fov: degToRad(75), near: 0.05, hide: ['ball'] };
 }
+
+// [추가] Ch.11 시점 전환용: View = [Rᵀ | -Rᵀ·eye] 이므로 카메라 회전 R은 View 왼쪽 위 3x3의 전치 (Ch.05)
+function viewToQuat(view) {
+  return quatFromMatrix(new Float32Array([
+    view[0], view[4], view[8], 0,
+    view[1], view[5], view[9], 0,
+    view[2], view[6], view[10], 0,
+    0, 0, 0, 1,
+  ]));
+}
+
+function viewFromQuat(q, eye) {
+  const r = quatToMatrix(q);
+  const x = [r[0], r[1], r[2]];
+  const y = [r[4], r[5], r[6]];
+  const z = [r[8], r[9], r[10]];
+  return new Float32Array([
+    x[0], y[0], z[0], 0,
+    x[1], y[1], z[1], 0,
+    x[2], y[2], z[2], 0,
+    -dot(x, eye), -dot(y, eye), -dot(z, eye), 1,
+  ]);
+}

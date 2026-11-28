@@ -282,6 +282,10 @@
 
     const FRAME_STEP = 1 / 30;                // ←/→ 한 번에 이동하는 시간 (30fps 기준 1프레임)
     const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
+    // [추가] 슬로우모션 0.25배, 배속은 1초에 2.5씩 바뀜 / 시점 전환 0.5초
+    const SLOW_SPEED = 0.25;
+    const SPEED_CHANGE = 2.5;
+    const TRANSITION_TIME = 0.5;
 
     const initialState = () => ({
       time: 0,                                // 장면 시간 (0 ~ endTime())
@@ -289,9 +293,13 @@
       cameraMode: 'broadcast',                // camera.js CAMERA_MODES (1/2/3키)
       orbit: { yaw: 0, pitch: 0, zoom: 1 },   // 중계 시점에 마우스로 더한 회전·줌
       celebration: 'spike',                   // [추가] 플레이가 끝나면 자동으로 이어지는 세레모니 (Q/W/E로 변경)
+      speed: 1,                               // [추가] 재생 배속
+      slowMotion: false,                      // [추가] S키 슬로우모션
     });
     let state = initialState();
     let dragging = false;
+    let lastCamera = null;                    // [추가] 시점 전환용
+    let transition = null;
 
     // [추가] 플레이(3초) + 세레모니 길이
     const endTime = () => SCENE_DURATION + CELEBRATIONS[state.celebration].duration;
@@ -312,8 +320,10 @@
         state.time = clamp(state.time + step, 0, endTime());
       }
       if (code === 'KeyR') {
-        state = { ...initialState(), cameraMode: state.cameraMode, celebration: state.celebration };
+        state = { ...initialState(), cameraMode: state.cameraMode, celebration: state.celebration, slowMotion: state.slowMotion };
       }
+      // [추가] S: 슬로우모션 켜기/끄기
+      if (code === 'KeyS') state.slowMotion = !state.slowMotion;
       // [추가] 세레모니 선택: 플레이 중이면 끝난 뒤 그 동작으로, 이미 세레모니 중이면 바로 바꿔서 다시 시작
       if (CELEBRATION_KEYS[code]) {
         state.celebration = CELEBRATION_KEYS[code];
@@ -324,7 +334,11 @@
       }
       // [추가] 1/2/3: 카메라 시점 전환 (숫자패드도 허용)
       const digit = code.match(/^(?:Digit|Numpad)([1-3])$/);
-      if (digit) state.cameraMode = CAMERA_MODES[Number(digit[1]) - 1];
+      if (digit) {
+        const mode = CAMERA_MODES[Number(digit[1]) - 1];
+        if (mode !== state.cameraMode && lastCamera) transition = { from: lastCamera, t: 0 };
+        state.cameraMode = mode;
+      }
     });
 
     // [추가] 중계 시점: 마우스 드래그 궤도 회전 + 휠 줌. 놓으면 중계 위치로 서서히 돌아간다.
@@ -346,8 +360,18 @@
         state.orbit.yaw *= back;
         state.orbit.pitch *= back;
       }
+      if (transition) {
+        transition.t += dt / TRANSITION_TIME;
+        if (transition.t >= 1) transition = null;
+      }
       if (!state.playing) return;
-      state.time = Math.min(state.time + dt, endTime());
+      // [추가] 슬로우모션: S키를 켰거나 허들 구간(camera.js BROADCAST.hurdle)이면 0.25배
+      const [h0, h1] = BROADCAST.hurdle;
+      const slow = state.slowMotion || (state.time > h0 && state.time < h1);
+      const target = slow ? SLOW_SPEED : 1;
+      if (state.speed < target) state.speed = Math.min(state.speed + SPEED_CHANGE * dt, target);
+      else state.speed = Math.max(state.speed - SPEED_CHANGE * dt, target);
+      state.time = Math.min(state.time + dt * state.speed, endTime());
       if (state.time >= endTime()) state.playing = false;  // 플레이(또는 세레모니) 끝에서 멈춤
     }
 
@@ -410,6 +434,21 @@
       } else {
         camera = broadcastCamera(scene.runner.pos, state.time, state.orbit);
       }
+      // [추가] Ch.11 시점 전환: 위치는 선형 보간, 방향은 쿼터니언 slerp
+      if (transition) {
+        const t = transition.t;
+        const from = transition.from;
+        const eyeT = lerpVec(from.eye, camera.eye, t);
+        const q = slerp(viewToQuat(from.view), viewToQuat(camera.view), t);
+        camera = {
+          eye: eyeT,
+          view: viewFromQuat(q, eyeT),
+          fov: lerp(from.fov, camera.fov, t),
+          near: Math.min(from.near, camera.near),
+          hide: from.hide.concat(camera.hide),
+        };
+      }
+      lastCamera = camera;
       const eye = camera.eye;
       const projectionMatrix = perspective(camera.fov, canvas.width / canvas.height, camera.near, 300);
       const viewProjectionMatrix = multiply(projectionMatrix, camera.view);
@@ -438,7 +477,7 @@
       }
     }
 
-    const HELP = 'Space: 재생/정지 | ←/→: 프레임 이동 | R: 처음부터 | 1/2/3: 시점 | 드래그·휠: 중계 카메라 회전·줌\n'
+    const HELP = 'Space: 재생/정지 | ←/→: 프레임 이동 | R: 처음부터 | 1/2/3: 시점 | S: 슬로우모션 | 드래그·휠: 중계 카메라 회전·줌\n'
       + 'Q/W/E: 세레모니 선택(스파이크/점프/댄스) — 플레이가 끝나면 자동으로 이어짐';
 
     let lastMs = performance.now();
@@ -450,7 +489,8 @@
       const celebration = `${CELEBRATIONS[state.celebration].label}`
         + (state.time > SCENE_DURATION ? ' 재생 중' : ' (플레이 끝나면 자동 시작)');
       status.textContent = `${HELP}\n${state.playing ? '▶' : '⏸'} ${state.time.toFixed(2)}s / ${endTime().toFixed(1)}s`
-        + ` | 시점: ${CAMERA_LABELS[state.cameraMode]} | 세레모니: ${celebration}`;
+        + ` | 시점: ${CAMERA_LABELS[state.cameraMode]} | 세레모니: ${celebration}`
+        + ` | 배속: ${state.speed.toFixed(2)}x${state.slowMotion ? ' (S 슬로모)' : ''}`;
       requestAnimationFrame(animate);
     }
     requestAnimationFrame(animate);

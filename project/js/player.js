@@ -40,9 +40,9 @@ const PLAYER_NODES = [
     shape: { mesh: 'sphere', center: [0, 0, 0], size: [0.15, 0.09, 0.09], look: 'ball' } },
 ];
 
-// [추가] 관절 회전: pose[name] = [rx, ry, rz] (라디안), R = Ry × Rx × Rz.
-// ponytail: 오일러 각 임시 사용. 키프레임 형식(쿼터니언)이 정해지면 이 함수만 교체한다.
+// [추가] 관절 회전: 키프레임은 오일러 각 [rx, ry, rz] (R = Ry × Rx × Rz), 보간된 값은 쿼터니언 [x, y, z, w]
 function jointRotation(angles = [0, 0, 0]) {
+  if (angles.length === 4) return quatToMatrix(angles);
   const [rx, ry, rz] = angles;
   return multiplyAll(rotationY(ry), rotationX(rx), rotationZ(rz));
 }

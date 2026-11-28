@@ -7,7 +7,7 @@ const vm = require('vm');
 const assert = require('assert');
 
 const context = vm.createContext({ Float32Array, Math });
-for (const file of ['matrix.js', 'player.js', 'animation.js', 'camera.js']) {
+for (const file of ['matrix.js', 'quaternion.js', 'player.js', 'animation.js', 'camera.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', file), 'utf8'), context);
 }
 const run = (code) => vm.runInContext(code, context);
@@ -50,8 +50,8 @@ const at = (t) => run(`sampleTrack(track, ${t})`);
 near(at(1).pos, [2, 0, 4], '키프레임 시각');
 near(at(0.5).pos, [1, 0, 2], '중간 위치');
 assert(Math.abs(at(0.5).yaw - 1) < 1e-9, '중간 yaw');
-near(at(0.5).pose.head, [0, 0.5, 0], '한쪽에만 있는 관절은 0에서 보간');
-near(at(2).pose.torso, [0.5, 0, 0], '다음 키프레임에 없으면 0으로');
+near(run('jointRotation')(at(0.5).pose.head), run('rotationY(0.5)'), '한쪽에만 있는 관절은 0에서 보간');
+near(run('jointRotation')(at(2).pose.torso), run('rotationX(0.5)'), '다음 키프레임에 없으면 0으로');
 near(at(-1).pos, [0, 0, 0], '시작 전은 첫 키프레임');
 near(at(9).pos, [2, 0, 8], '끝 이후는 마지막 키프레임');
 
@@ -112,4 +112,35 @@ const handBall = (t) => run(`(() => { const r = sampleScene(${T + t}, 'spike').r
 assert(Math.abs(ballY(0.5) - handBall(0.5)) < 1e-6, '스파이크: 놓기 전 공 = 손 위치');
 assert(Math.abs(ballY(2.35) - run('BALL_REST_Y')) < 0.05, `스파이크: 끝날 때 공은 바닥 ${ballY(2.35)}`);
 
-console.log('OK: inverse, lookAt=inverse(camera world), joint tree heights, hierarchy inheritance, keyframe sampling, cameras, celebrations, ball flight');
+// 10) [추가] Ch.11 쿼터니언: 행렬 ↔ 쿼터니언 왕복, slerp 끝점·중간값·짧은 호, 모든 트랙에서 NaN 없음
+const fromM = run('quatFromMatrix');
+const toM = run('quatToMatrix');
+const slerpQ = run('slerp');
+for (const code of ['jointRotation([0.7, -0.4, 0.3])', 'rotationY(2.5)', 'rotationX(-2.9)', 'rotationY(Math.PI)',
+  'rotationX(Math.PI)', 'rotationZ(Math.PI)', 'multiply(rotationY(Math.PI), rotationX(0.3))']) {
+  near(toM(fromM(run(code))), run(code), `왕복 ${code}`);
+}
+const qa = fromM(run('jointRotation([0.3, 0.2, -0.5])'));
+const qb = fromM(run('jointRotation([-1.2, 0.4, 0.6])'));
+near(toM(slerpQ(qa, qb, 0)), toM(qa), 'slerp t=0');
+near(toM(slerpQ(qa, qb, 1)), toM(qb), 'slerp t=1');
+near(toM(slerpQ(fromM(run('rotationX(0)')), fromM(run('rotationX(1.2)')), 0.5)), run('rotationX(0.6)'), 'slerp 한 축 중간');
+near(toM(slerpQ(qa, qa.map((v) => -v), 0.5)), toM(qa), 'q와 -q는 같은 회전');
+for (const name of ['runner', 'defender1', 'defender2']) {
+  for (let t = 0; t <= 3; t += 0.05) {
+    const pose = run(`sampleTrack(KEYFRAMES.${name}, ${t})`).pose;
+    Object.values(pose).forEach((q) => assert(q.every(Number.isFinite), `${name} ${t}초 NaN`));
+  }
+}
+for (const name of ['spike', 'jump', 'dance']) {
+  for (let t = 0; t <= 2.4; t += 0.05) {
+    const pose = run(`sampleTrack(CELEBRATIONS.${name}.track, ${t})`).pose;
+    Object.values(pose).forEach((q) => assert(q.every(Number.isFinite), `${name} ${t}초 NaN`));
+  }
+}
+// 시점 전환: View → 쿼터니언 → View 왕복 (+Z를 보는 1인칭처럼 180° 회전인 카메라 포함)
+for (const cam of [fp, bc, br, run('ballCamera([0, 1, 0], [0, 1, 1], [0, 1, 2], [0, 0, 1])')]) {
+  near(run('viewFromQuat')(run('viewToQuat')(cam.view), cam.eye), cam.view, '시점 전환 왕복');
+}
+
+console.log('OK: inverse, lookAt=inverse(camera world), joint tree heights, hierarchy inheritance, keyframe sampling, cameras, celebrations, ball flight, quaternion slerp');

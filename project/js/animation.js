@@ -100,8 +100,8 @@ const KEYFRAMES = {
 const lerp = (a, b, s) => a + (b - a) * s;
 const lerpVec = (a = [0, 0, 0], b = [0, 0, 0], s) => a.map((v, i) => lerp(v, b[i], s));
 
-// [추가] 트랙(키프레임 배열)에서 time 시점의 상태를 선형 보간으로 구한다.
-// ponytail: 관절은 오일러 각 선형 보간. 쿼터니언 slerp(홍채운, Ch.11)가 생기면 pose 보간만 교체.
+// [추가] 트랙(키프레임 배열)에서 time 시점의 상태를 구한다. 위치·yaw는 선형 보간.
+// [추가] Ch.11 14쪽: 관절 회전은 회전행렬 → 쿼터니언 → slerp
 function sampleTrack(track, time) {
   const t = Math.min(Math.max(time, track[0].time), track[track.length - 1].time);
   let i = 0;
@@ -112,7 +112,9 @@ function sampleTrack(track, time) {
 
   const pose = {};
   for (const name of new Set([...Object.keys(a.pose), ...Object.keys(b.pose)])) {
-    pose[name] = lerpVec(a.pose[name], b.pose[name], s);
+    const qa = quatFromMatrix(jointRotation(a.pose[name]));
+    const qb = quatFromMatrix(jointRotation(b.pose[name]));
+    pose[name] = slerp(qa, qb, s);
   }
   const pos = lerpVec(a.pos, b.pos, s);
   const yaw = lerp(a.yaw, b.yaw, s);
@@ -200,12 +202,13 @@ const CELEBRATIONS = {
     track: fromPlayEnd([
       { time: 0.0, pos: [0, 0, 0], yaw: 0, pose: runPose(1) },
       { time: 0.3, pos: [0, 0, 1.0], yaw: 0, pose: runPose(-0.3) },
+      // [추가] Ch.11 slerp는 짧은 쪽으로 돌기 때문에 왼팔 회전이 키프레임 사이 180°를 넘지 않게 조정
       { time: 0.55, pos: [0, -0.25, 1.3], yaw: 0,
-        pose: { ...crouch, upperArmL: [0.8, 0, 0] } },
+        pose: { ...crouch, upperArmL: [-0.4, 0, 0] } },
       { time: 0.8, pos: [0, 0.9, 1.5], yaw: Math.PI * 0.6,
         pose: { thighL: [-0.6, 0, 0], shinL: [0.9, 0, 0], thighR: [-0.4, 0, 0], shinR: [0.7, 0, 0],
           upperArmL: [-3.0, 0, -0.2], ...standing } },
-      { time: 1.05, pos: [0, -0.2, 1.7], yaw: Math.PI, pose: crouch },
+      { time: 1.05, pos: [0, -0.2, 1.7], yaw: Math.PI, pose: { ...crouch, upperArmL: [-0.6, 0, 0] } },
       { time: 1.3, pos: [0, 0, 1.7], yaw: Math.PI,
         pose: { upperArmL: [-2.9, 0, -0.2], lowerArmL: [-0.9, 0, 0], ...standing } },
       { time: 1.6, pos: [0, 0, 1.7], yaw: Math.PI,
