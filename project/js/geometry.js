@@ -108,3 +108,23 @@ function createCube() {
     indices: new Uint16Array(indices),
   };
 }
+
+// [추가] 몸통용 정육면체: 앞면(+Z)은 텍스처 왼쪽 절반, 뒷면(-Z)은 오른쪽 절반, 나머지 면은 번호 없는 구석
+function createTorsoCube() {
+  const cube = createCube();
+  const uv = cube.texCoords;
+  for (let face = 0; face < 6; face++) {
+    for (let k = 0; k < 4; k++) {
+      const i = (face * 4 + k) * 2;
+      if (face === 4) {
+        uv[i] = uv[i] * 0.5;
+      } else if (face === 5) {
+        uv[i] = 0.5 + uv[i] * 0.5;
+      } else {
+        uv[i] = 0.01 + uv[i] * 0.03;
+        uv[i + 1] = 0.01 + uv[i + 1] * 0.03;
+      }
+    }
+  }
+  return cube;
+}

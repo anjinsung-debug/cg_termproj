@@ -25,7 +25,7 @@ python -m http.server 8000
 ## 파일 구성
 
 - `js/matrix.js`: HW2 제공 행렬 함수 + 추가(`rotationX`, `rotationZ`, 비균등 `scaling`, `multiplyAll`, `normalMatrix`, `inverse`)
-- `js/geometry.js`: 구(HW2 Task 1), 정육면체(HW1 정육면체 + 법선/UV), 원기둥(구 코드 기반)
+- `js/geometry.js`: 구(HW2 Task 1), 정육면체(HW1 정육면체 + 법선/UV), 원기둥(구 코드 기반), 몸통용 정육면체(앞·뒷면에만 번호 텍스처)
 - `js/player.js`: 선수 관절 트리 (HW1 로봇 팔 계층 구조를 노드 배열로 일반화). 단위 1 = 1야드
 - `js/animation.js`: 하이라이트 장면 키프레임(러닝백·수비수 2명)과 보간 재생. HW2 Task 3 `calculateSceneState(time)` 방식. 세레모니 3종(자유 기능)과 스파이크한 공의 포물선·튕김
 - `js/camera.js`: 시점 3종 (HW2 cameraMode 기반). 중계는 `lookAt`, 1인칭은 `inverse(머리 frame)`, 공 시점은 공 진행 방향
@@ -40,3 +40,4 @@ python -m http.server 8000
 - `textures/earth_texture.png`, `textures/moon_texture.png`: HW2 제공 텍스처
 - `textures/grass.png`: 직접 생성한 잔디 텍스처 (512x512, 반복해 붙여도 경계가 보이지 않음)
 - `textures/crowd.png`: 직접 생성한 관중 텍스처 (256x256, 반복 가능)
+- `textures/jersey_runner.png`, `jersey_defender1.png`, `jersey_defender2.png`: 직접 생성한 번호 텍스처 (256x128, 왼쪽 절반은 앞 번호, 오른쪽 절반은 등번호)

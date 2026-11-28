@@ -195,6 +195,7 @@
       cube: createMesh(createCube()),
       sphere: createMesh(createSphere(24, 24)),
       cylinder: createMesh(createCylinder(16)),  // [추가]
+      torso: createMesh(createTorsoCube()),  // [추가]
     };
 
     const textures = {
@@ -209,7 +210,7 @@
       lamp: loadTexture(null, [255, 250, 230]),
       earth: loadTexture('textures/earth_texture.png', [40, 120, 210]),
       moon: loadTexture('textures/moon_texture.png', [175, 175, 175]),
-      // [추가] 선수용 단색 텍스처 (1x1). 실제 유니폼 이미지는 홍채운 텍스처 작업에서 교체.
+      // [추가] 선수용 단색 텍스처 (1x1)
       jersey: loadTexture(null, [0, 76, 84]),
       pants: loadTexture(null, [225, 225, 215]),
       helmet: loadTexture(null, [160, 165, 170]),
@@ -218,6 +219,10 @@
       awayJersey: loadTexture(null, [235, 235, 235]),
       awayPants: loadTexture(null, [30, 30, 35]),
       awayHelmet: loadTexture(null, [25, 25, 30]),
+      // [추가] 몸통 번호
+      runnerNumber: loadTexture('textures/jersey_runner.png', [0, 76, 84]),
+      defender1Number: loadTexture('textures/jersey_defender1.png', [235, 235, 235]),
+      defender2Number: loadTexture('textures/jersey_defender2.png', [235, 235, 235]),
     };
 
     // 재질: Phong 계수 + UV 반복 횟수
@@ -239,6 +244,7 @@
       helmet: { texture: textures.helmet, material: materials.metal },
       skin: { texture: textures.skin, material: materials.matte },
       ball: { texture: textures.ball, material: materials.matte },
+      number: { texture: textures.runnerNumber, material: materials.matte },
     };
     const awayLooks = {
       ...homeLooks,
@@ -246,11 +252,13 @@
       pants: { texture: textures.awayPants, material: materials.matte },
       helmet: { texture: textures.awayHelmet, material: materials.metal },
     };
+    const defender1Looks = { ...awayLooks, number: { texture: textures.defender1Number, material: materials.matte } };
+    const defender2Looks = { ...awayLooks, number: { texture: textures.defender2Number, material: materials.matte } };
     // [추가] 장면의 선수들: animation.js 트랙 이름 → 유니폼. 공은 러닝백만 든다.
     const PLAYERS = [
       { track: 'runner', looks: homeLooks, hasBall: true },
-      { track: 'defender1', looks: awayLooks, hasBall: false },
-      { track: 'defender2', looks: awayLooks, hasBall: false },
+      { track: 'defender1', looks: defender1Looks, hasBall: false },
+      { track: 'defender2', looks: defender2Looks, hasBall: false },
     ];
     // [추가] 경기장
     const fieldLooks = {

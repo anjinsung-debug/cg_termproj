@@ -13,7 +13,7 @@ const PLAYER_NODES = [
   { name: 'pelvis', parent: null, offset: [0, 0.97, 0],
     shape: { mesh: 'cube', center: [0, 0, 0], size: [0.18, 0.1, 0.11], look: 'pants' } },
   { name: 'torso', parent: 'pelvis', offset: [0, 0.1, 0],
-    shape: { mesh: 'cube', center: [0, 0.3, 0], size: [0.22, 0.3, 0.13], look: 'jersey' } },
+    shape: { mesh: 'torso', center: [0, 0.3, 0], size: [0.22, 0.3, 0.13], look: 'number' } },
   { name: 'head', parent: 'torso', offset: [0, 0.62, 0],
     shape: { mesh: 'sphere', center: [0, 0.13, 0], size: [0.13, 0.13, 0.13], look: 'helmet' } },
 
