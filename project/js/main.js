@@ -166,23 +166,6 @@
     return texture;
   }
 
-  // 바닥 타일링 확인용 체커 텍스처 (64x64, 2의 거듭제곱). 실제 이미지로 교체 예정.
-  function createCheckerTexture(size = 64, cells = 8) {
-    const pixels = new Uint8Array(size * size * 4);
-    const cell = size / cells;
-    for (let y = 0; y < size; y++) {
-      for (let x = 0; x < size; x++) {
-        const value = (Math.floor(x / cell) + Math.floor(y / cell)) % 2 ? 200 : 90;
-        pixels.set([value, value, value, 255], (y * size + x) * 4);
-      }
-    }
-    const texture = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-    setTextureParameters(size, size);
-    return texture;
-  }
-
   try {
     const program = createProgram(vertexShaderSource, fragmentShaderSource);
     gl.useProgram(program);
@@ -207,11 +190,15 @@
     const meshes = {
       cube: createMesh(createCube()),
       sphere: createMesh(createSphere(24, 24)),
+      cylinder: createMesh(createCylinder(16)),  // [추가]
     };
 
     const textures = {
       white: loadTexture(null),
-      checker: createCheckerTexture(),
+      // [추가] 경기장
+      grass: loadTexture('textures/grass.png', [66, 122, 50]),
+      endzone: loadTexture(null, [0, 76, 84]),
+      goalpost: loadTexture(null, [240, 190, 40]),
       earth: loadTexture('textures/earth_texture.png', [40, 120, 210]),
       moon: loadTexture('textures/moon_texture.png', [175, 175, 175]),
       // [추가] 선수용 단색 텍스처 (1x1). 실제 유니폼 이미지는 홍채운 텍스처 작업에서 교체.
@@ -227,7 +214,10 @@
 
     // 재질: Phong 계수 + UV 반복 횟수
     const materials = {
-      floor: { ka: 0.25, kd: 0.8, ks: 0.05, shininess: 8, uvScale: [24, 24] },
+      // [추가] 경기장
+      grass: { ka: 0.25, kd: 0.8, ks: 0.05, shininess: 8, uvScale: [FIELD_WIDTH / 5, 1] },
+      grassDark: { ka: 0.22, kd: 0.66, ks: 0.05, shininess: 8, uvScale: [FIELD_WIDTH / 5, 1] },
+      turf: { ka: 0.22, kd: 0.7, ks: 0.05, shininess: 8, uvScale: [27, 40] },
       metal: { ka: 0.15, kd: 0.5, ks: 0.9, shininess: 64, uvScale: [1, 1] },
       matte: { ka: 0.2, kd: 0.9, ks: 0.1, shininess: 8, uvScale: [1, 1] },
       emissive: { ka: 1.0, kd: 0.0, ks: 0.0, shininess: 1, uvScale: [1, 1] }, // 광원 표시용
@@ -253,6 +243,15 @@
       { track: 'defender1', looks: awayLooks, hasBall: false },
       { track: 'defender2', looks: awayLooks, hasBall: false },
     ];
+    // [추가] 경기장
+    const fieldLooks = {
+      turf: { texture: textures.grass, material: materials.turf },
+      grass: { texture: textures.grass, material: materials.grass },
+      grassDark: { texture: textures.grass, material: materials.grassDark },
+      endzone: { texture: textures.endzone, material: materials.matte },
+      line: { texture: textures.white, material: materials.matte },
+      goalpost: { texture: textures.goalpost, material: materials.metal },
+    };
 
     // ========================================================================
     // 4. 상태 + 입력
@@ -402,10 +401,8 @@
       const draw = (mesh, model, texture, material) =>
         drawMesh(mesh, model, texture, material, viewProjectionMatrix);
 
-      // 바닥: 정육면체를 비균등 스케일 (임시. 실제 필드는 홍채운 작업에서 교체)
-      draw(meshes.cube,
-        multiplyAll(translation(0, -0.05, 8), scaling(60, 0.05, 60)),
-        textures.checker, materials.floor);
+      // [추가] 경기장 (field.js)
+      drawField((mesh, model, look) => draw(meshes[mesh], model, fieldLooks[look].texture, fieldLooks[look].material));
 
       // ---- [추가] 선수 관절 트리 (player.js) × 키프레임 (animation.js) ----
       for (const player of PLAYERS) {

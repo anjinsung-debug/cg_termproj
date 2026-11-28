@@ -1,0 +1,50 @@
+'use strict';
+
+// [추가] 경기장: 필드, 라인, 엔드존, 골포스트
+const FIELD_WIDTH = 160 / 3;
+const GOAL_LINE_Z = 15;
+
+function drawField(draw) {
+  const halfW = FIELD_WIDTH / 2;
+  const backGoalZ = GOAL_LINE_Z - 100;
+  const centerZ = GOAL_LINE_Z - 50;
+
+  draw('cube', multiplyAll(translation(0, -0.06, centerZ), scaling(halfW + 40, 0.03, 100)), 'turf');
+
+  for (let i = 0; i < 20; i++) {
+    const z = backGoalZ + 2.5 + 5 * i;
+    draw('cube', multiplyAll(translation(0, -0.01, z), scaling(halfW, 0.01, 2.5)), i % 2 === 0 ? 'grass' : 'grassDark');
+  }
+  draw('cube', multiplyAll(translation(0, -0.01, GOAL_LINE_Z + 5), scaling(halfW, 0.01, 5)), 'endzone');
+  draw('cube', multiplyAll(translation(0, -0.01, backGoalZ - 5), scaling(halfW, 0.01, 5)), 'endzone');
+
+  draw('cube', multiplyAll(translation(-halfW - 1, -0.01, centerZ), scaling(1, 0.01, 62)), 'line');
+  draw('cube', multiplyAll(translation(halfW + 1, -0.01, centerZ), scaling(1, 0.01, 62)), 'line');
+  draw('cube', multiplyAll(translation(0, -0.01, GOAL_LINE_Z + 11), scaling(halfW, 0.01, 1)), 'line');
+  draw('cube', multiplyAll(translation(0, -0.01, backGoalZ - 11), scaling(halfW, 0.01, 1)), 'line');
+
+  for (let yard = 0; yard <= 100; yard += 5) {
+    const half = yard % 100 === 0 ? 0.11 : 0.06;
+    draw('cube', multiplyAll(translation(0, 0.01, backGoalZ + yard), scaling(halfW, 0.01, half)), 'line');
+  }
+  for (let yard = 1; yard < 100; yard++) {
+    if (yard % 5 === 0) continue;
+    draw('cube', multiplyAll(translation(-3.41, 0.01, backGoalZ + yard), scaling(0.33, 0.01, 0.06)), 'line');
+    draw('cube', multiplyAll(translation(3.41, 0.01, backGoalZ + yard), scaling(0.33, 0.01, 0.06)), 'line');
+  }
+
+  drawGoalPost(draw, GOAL_LINE_Z + 10, 1);
+  drawGoalPost(draw, backGoalZ - 10, -1);
+}
+
+function drawGoalPost(draw, z, dir) {
+  const barY = 10 / 3;
+  const halfGap = 18.5 / 6;
+  const upright = 35 / 3;
+
+  draw('cylinder', multiplyAll(translation(0, barY / 2, z + 2 * dir), scaling(0.15, barY / 2, 0.15)), 'goalpost');
+  draw('cylinder', multiplyAll(translation(0, barY, z + dir), rotationX(Math.PI / 2), scaling(0.12, 1, 0.12)), 'goalpost');
+  draw('cylinder', multiplyAll(translation(0, barY, z), rotationZ(Math.PI / 2), scaling(0.1, halfGap, 0.1)), 'goalpost');
+  draw('cylinder', multiplyAll(translation(-halfGap, barY + upright / 2, z), scaling(0.08, upright / 2, 0.08)), 'goalpost');
+  draw('cylinder', multiplyAll(translation(halfGap, barY + upright / 2, z), scaling(0.08, upright / 2, 0.08)), 'goalpost');
+}

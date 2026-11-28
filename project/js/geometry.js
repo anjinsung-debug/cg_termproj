@@ -43,6 +43,36 @@ function createSphere(latitudeBands, longitudeBands) {
   };
 }
 
+// HW2 Task 1 createSphere 기반 원기둥 (반지름 1, y = -1 ~ 1)
+function createCylinder(segments) {
+  const positions = [];
+  const normals = [];
+  const texCoords = [];
+  const indices = [];
+
+  for (let i = 0; i <= segments; i++) {
+    const phi = i * 2 * Math.PI / segments;
+    const x = Math.cos(phi);
+    const z = Math.sin(phi);
+    positions.push(x, 1, z, x, -1, z);
+    normals.push(x, 0, z, x, 0, z);
+    texCoords.push(i / segments, 1, i / segments, 0);
+  }
+
+  for (let i = 0; i < segments; i++) {
+    const first = 2 * i;
+    indices.push(first, first + 1, first + 2);
+    indices.push(first + 1, first + 3, first + 2);
+  }
+
+  return {
+    positions: new Float32Array(positions),
+    normals: new Float32Array(normals),
+    texCoords: new Float32Array(texCoords),
+    indices: new Uint16Array(indices),
+  };
+}
+
 // HW1 정육면체(중심 0, 한 변 2)에 면별 법선과 UV를 추가한 버전.
 // 면마다 법선이 다르므로 정점을 공유하지 않고 면당 4개씩 24개 정점을 쓴다.
 function createCube() {
