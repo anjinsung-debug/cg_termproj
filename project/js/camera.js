@@ -84,8 +84,13 @@ function ballCamera(ballPrev, ballNow, ballNext, fallbackDir) {
   // 공 바로 앞에 눈을 둔다 (손·팔 메시 안에 카메라가 묻히지 않게)
   const eye = [ballNow[0] + dir[0] * 0.25, ballNow[1] + 0.08, ballNow[2] + dir[2] * 0.25];
   const target = [eye[0] + dir[0], eye[1] + dir[1], eye[2] + dir[2]];
-  return { eye, view: lookAt(eye, target, [0, 1, 0]), fov: degToRad(75), near: 0.05, hide: ['ball'] };
+  // 공을 든 러닝백은 통째로 그리지 않는다. 허들 때 몸을 돌리면 공이 등 뒤로 가서
+  // 러닝백 몸통이 진행 방향 시야를 막기 때문 (공을 놓은 뒤에도 공 기준 화면이므로 그대로 숨김).
+  return { eye, view: lookAt(eye, target, [0, 1, 0]), fov: degToRad(75), near: 0.05, hide: RUNNER_NODE_NAMES };
 }
+
+// [추가] 공 시점에서 숨길 러닝백 부위 전체 (player.js 관절 트리 이름)
+const RUNNER_NODE_NAMES = PLAYER_NODES.map((node) => node.name);
 
 // [추가] Ch.11 시점 전환용: View = [Rᵀ | -Rᵀ·eye] 이므로 카메라 회전 R은 View 왼쪽 위 3x3의 전치 (Ch.05)
 function viewToQuat(view) {

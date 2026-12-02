@@ -39,7 +39,6 @@ python -m http.server 8000
 
 ## 외부 자료
 
-- `textures/earth_texture.png`, `textures/moon_texture.png`: HW2 제공 텍스처
 - `textures/grass.png`: 직접 생성한 잔디 텍스처 (512x512, 반복해 붙여도 경계가 보이지 않음)
 - `textures/crowd.png`: 직접 생성한 관중 텍스처 (256x256, 반복 가능)
 - `textures/jersey_runner.png`, `jersey_defender1.png`, `jersey_defender2.png`: 직접 생성한 번호 텍스처 (256x128, 왼쪽 절반은 앞 번호, 오른쪽 절반은 등번호)

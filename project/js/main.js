@@ -208,8 +208,6 @@
       wall: loadTexture(null, [28, 36, 40]),
       pole: loadTexture(null, [150, 150, 155]),
       lamp: loadTexture(null, [255, 250, 230]),
-      earth: loadTexture('textures/earth_texture.png', [40, 120, 210]),
-      moon: loadTexture('textures/moon_texture.png', [175, 175, 175]),
       // [추가] 선수용 단색 텍스처 (1x1)
       jersey: loadTexture(null, [0, 76, 84]),
       pants: loadTexture(null, [225, 225, 215]),
