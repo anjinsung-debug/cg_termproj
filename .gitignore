@@ -5,3 +5,6 @@ hw2_code/
 
 # 로컬 도구 설정
 .claude/
+
+# 보고서 작업 문서
+docs/
