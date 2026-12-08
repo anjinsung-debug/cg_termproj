@@ -443,7 +443,7 @@
           view: viewFromQuat(q, eyeT),
           fov: lerp(from.fov, camera.fov, t),
           near: Math.min(from.near, camera.near),
-          hide: from.hide.concat(camera.hide),
+          hide: transitionHide(from.hide, camera.hide, t),
         };
       }
       lastCamera = camera;

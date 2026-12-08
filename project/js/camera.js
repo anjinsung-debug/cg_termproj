@@ -92,6 +92,13 @@ function ballCamera(ballPrev, ballNow, ballNext, fallbackDir) {
 // [추가] 공 시점에서 숨길 러닝백 부위 전체 (player.js 관절 트리 이름)
 const RUNNER_NODE_NAMES = PLAYER_NODES.map((node) => node.name);
 
+// [추가] 시점 전환(0.5초) 중에 숨길 부위.
+// 카메라가 아직 이전 시점 근처에 있는 앞쪽 절반은 이전 시점의 숨김을, 새 시점에 가까운 뒤쪽 절반은
+// 새 시점의 숨김을 쓴다. 두 목록을 합치면 공 시점(러닝백 전체 숨김)에서 나갈 때 전환 내내 러닝백이 사라졌다.
+function transitionHide(fromHide, toHide, t) {
+  return t < 0.5 ? fromHide : toHide;
+}
+
 // [추가] Ch.11 시점 전환용: View = [Rᵀ | -Rᵀ·eye] 이므로 카메라 회전 R은 View 왼쪽 위 3x3의 전치 (Ch.05)
 function viewToQuat(view) {
   return quatFromMatrix(new Float32Array([

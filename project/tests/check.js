@@ -78,6 +78,11 @@ const bc = run('ballCamera([0, 1, 0], [0, 1, 1], [0, 1, 2], [1, 0, 0])');
 assert(toView(bc.view, [0, 1, 10])[2] < 0, '공 시점: 진행 방향이 앞');
 const still = run('ballCamera([0, 1, 0], [0, 1, 0], [0, 1, 0], [1, 0, 0])');
 assert(toView(still.view, [10, 1, 0])[2] < 0, '공 시점: 멈추면 러닝백 정면 방향');
+// 시점 전환: 앞쪽 절반은 이전 시점, 뒤쪽 절반은 새 시점의 숨김만 쓴다 (전환 내내 러닝백이 사라지던 문제)
+context.bcHide = bc.hide;
+assert(run("transitionHide(bcHide, [], 0.2)").includes('torso'), '전환 앞쪽: 공 시점 숨김 유지');
+assert.strictEqual(run("transitionHide(bcHide, [], 0.7)").length, 0, '전환 뒤쪽: 중계 시점은 아무것도 숨기지 않음');
+assert.strictEqual(run("transitionHide([], ['head'], 0.8).join()"), 'head', '전환 뒤쪽: 1인칭 머리 숨김');
 // 공 시점: 러닝백 몸 전체를 숨긴다 (허들 때 몸통이 시야를 막던 문제)
 for (const part of ['ball', 'torso', 'head', 'thighL', 'upperArmR']) {
   assert(bc.hide.includes(part), `공 시점: ${part} 숨김`);
